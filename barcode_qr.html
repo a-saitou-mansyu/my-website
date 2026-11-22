@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRコード 生成ツール</title>
+  <!-- QRCode.js Local -->
+  <script src="lib/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .nav-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      text-decoration: underline;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-box {
+      margin-top: 20px;
+      background: #f1f5f9;
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+    }
+
+    #qr-canvas-display {
+      background: white;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      border-radius: 4px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: white;
+      background: var(--primary);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .card,
+      header,
+      .nav-link,
+      .action-group,
+      .form-group,
+      .grid-3 {
+        display: none !important;
+      }
+
+      .preview-box {
+        border: none !important;
+        background: white !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <a href="barcode_jan.html" class="nav-link">&larr; バーコード生成ツールに戻る</a>
+
+    <header>
+      <h1>QRコード生成ツール</h1>
+      <p>余白（マージン/クワイエットゾーン）付きで安心読み取り</p>
+    </header>
+
+    <div class="card">
+      <div class="form-group">
+        <label for="qr-text">リンク先URL または テキスト</label>
+        <input type="text" id="qr-text" placeholder="https://example.com" value="https://google.com">
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="qr-size">QR本体サイズ</label>
+          <select id="qr-size">
+            <option value="160">小 (160 px)</option>
+            <option value="220" selected>中 (220 px)</option>
+            <option value="300">大 (300 px)</option>
+            <option value="450">特大・印刷用 (450 px)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="qr-margin">外側余白 (マージン)</label>
+          <select id="qr-margin">
+            <option value="15">狭め (15 px)</option>
+            <option value="30" selected>標準 (30 px / 推奨)</option>
+            <option value="50">広め (50 px)</option>
+            <option value="70">特大余白 (70 px)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="qr-level">誤り訂正</label>
+          <select id="qr-level">
+            <option value="L">レベル L (約7%)</option>
+            <option value="M" selected>レベル M (約15%)</option>
+            <option value="Q">レベル Q (約25%)</option>
+            <option value="H">レベル H (約30%)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 非表示の一時作業領域 -->
+      <div id="qrcode-raw" style="display:none;"></div>
+
+      <div class="preview-box">
+        <!-- 余白を合成したCanvasを表示 -->
+        <canvas id="qr-canvas-display"></canvas>
+      </div>
+
+      <div class="action-group">
+        <button class="btn btn-success" onclick="downloadQRCode()">余白付きPNG画像で保存</button>
+        <button class="btn btn-outline" onclick="window.print()">印刷プレビュー</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function renderQR() {
+      const text = document.getElementById("qr-text").value.trim() || " ";
+      const qrSize = parseInt(document.getElementById("qr-size").value, 10);
+      const margin = parseInt(document.getElementById("qr-margin").value, 10);
+      const levelStr = document.getElementById("qr-level").value;
+
+      const levelMap = {
+        'L': QRCode.CorrectLevel.L,
+        'M': QRCode.CorrectLevel.M,
+        'Q': QRCode.CorrectLevel.Q,
+        'H': QRCode.CorrectLevel.H
+      };
+
+      const rawContainer = document.getElementById("qrcode-raw");
+      rawContainer.innerHTML = "";
+
+      // 一時領域にQRコードを生成
+      new QRCode(rawContainer, {
+        text: text,
+        width: qrSize,
+        height: qrSize,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: levelMap[levelStr]
+      });
+
+      // 画像生成完了を少し待ってCanvasに余白付きで合成描画
+      setTimeout(() => {
+        const img = rawContainer.querySelector("img");
+        const tempCanvas = rawContainer.querySelector("canvas");
+        const displayCanvas = document.getElementById("qr-canvas-display");
+        const ctx = displayCanvas.getContext("2d");
+
+        const totalSize = qrSize + (margin * 2);
+        displayCanvas.width = totalSize;
+        displayCanvas.height = totalSize;
+
+        // 白背景で塗りつぶし（余白部分）
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, totalSize, totalSize);
+
+        const drawImageToCanvas = (source) => {
+          ctx.drawImage(source, margin, margin, qrSize, qrSize);
+        };
+
+        if (img && img.complete && img.naturalWidth !== 0) {
+          drawImageToCanvas(img);
+        } else if (tempCanvas) {
+          drawImageToCanvas(tempCanvas);
+        } else if (img) {
+          img.onload = () => drawImageToCanvas(img);
+        }
+      }, 50);
+    }
+
+    function downloadQRCode() {
+      const canvas = document.getElementById("qr-canvas-display");
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `qrcode_${Date.now()}.png`;
+      a.click();
+    }
+
+    // 入力イベント
+    document.getElementById("qr-text").addEventListener("input", renderQR);
+    document.getElementById("qr-size").addEventListener("change", renderQR);
+    document.getElementById("qr-margin").addEventListener("change", renderQR);
+    document.getElementById("qr-level").addEventListener("change", renderQR);
+
+    // 初回生成
+    renderQR();
+  </script>
+
+</body>
+
+</html>

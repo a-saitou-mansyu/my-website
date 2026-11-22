@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>インストアJANコード (EAN-13) 生成ツール</title>
+  <!-- JsBarcode Local -->
+  <script src="lib/JsBarcode.all.min.js"></script>
+  <!-- JSZip Local for batch zip download -->
+  <script src="lib/jszip.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .input-breakdown {
+      display: grid;
+      grid-template-columns: 120px 1fr 1fr 130px;
+      gap: 12px;
+      background: #f1f5f9;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .input-breakdown {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .code-preview-display {
+      background: #e2e8f0;
+      padding: 12px 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-family: monospace;
+      font-size: 18px;
+    }
+
+    .code-highlight {
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .code-segment {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin: 0 1px;
+    }
+
+    .seg-prefix {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .seg-menu {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .seg-price {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .seg-cd {
+      background: #f3e8ff;
+      color: #6b21a8;
+      font-weight: bold;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: white;
+      background: var(--primary);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .preview-box {
+      margin-top: 20px;
+      background: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 30px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      overflow-x: auto;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .batch-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+
+    .batch-table th,
+    .batch-table td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    .batch-table th {
+      background: #f1f5f9;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .card,
+      .tabs,
+      header,
+      .action-group,
+      #settings-panel,
+      .input-breakdown,
+      details {
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .preview-box {
+        border: none !important;
+        background: white !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header class="no-print">
+      <h1>JANコード (EAN-13) 生成ツール</h1>
+      <p>インストアマーキング (共通3桁 + メニュー4桁 + 価格5桁 + チェックデジット1桁)</p>
+    </header>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" onclick="switchTab('single')">内訳入力生成</button>
+      <button class="tab-btn" onclick="switchTab('batch')">一括・CSV生成</button>
+      <a href="barcode_qr.html" class="tab-btn"
+        style="text-decoration:none; margin-left:auto; background:#f1f5f9; color:#2563eb;">&rarr; QRコード生成ツールを開く</a>
+    </div>
+
+    <!-- 単一生成パネル -->
+    <div id="tab-single" class="card">
+      <label style="margin-bottom:8px;">コード内訳入力 (半角数字)</label>
+
+      <div class="input-breakdown">
+        <div>
+          <label for="inp-prefix">共通数字 (3桁)</label>
+          <input type="text" id="inp-prefix" value="020" maxlength="3">
+        </div>
+        <div>
+          <label for="inp-menu">メニューコード (4桁)</label>
+          <input type="text" id="inp-menu" placeholder="例: 123" value="123" maxlength="4">
+          <div class="hint">未達は頭0埋め (123 &rarr; 0123)</div>
+        </div>
+        <div>
+          <label for="inp-price">価格 (5桁)</label>
+          <input type="text" id="inp-price" placeholder="例: 500" value="500" maxlength="5">
+          <div class="hint">未達は頭0埋め (500 &rarr; 00500)</div>
+        </div>
+        <div>
+          <label for="inp-cd">最後の1桁 (自動)</label>
+          <input type="text" id="inp-cd" readonly
+            style="background:#e2e8f0; font-weight:bold; text-align:center; cursor:not-allowed;"
+            title="チェックデジット（規格により自動算出）">
+          <div class="hint">チェックデジット (自動計算)</div>
+        </div>
+      </div>
+
+      <!-- プレビュー文字列表示 -->
+      <div class="code-preview-display">
+        <span style="font-size: 13px; color: var(--text-muted);">完成13桁コード:</span>
+        <div id="code-breakdown-view" class="code-highlight"></div>
+      </div>
+
+      <!-- 詳細サイズ設定 -->
+      <details class="no-print" style="margin-bottom: 16px;">
+        <summary style="font-size: 13px; font-weight:600; cursor:pointer; color:var(--primary); padding: 4px 0;">
+          バーコードのサイズ詳細設定</summary>
+        <div class="grid-3" style="margin-top: 12px;">
+          <div class="form-group">
+            <label for="opt-width">バーの太さ (px)</label>
+            <input type="number" id="opt-width" value="2" min="1" max="4" step="0.5">
+          </div>
+          <div class="form-group">
+            <label for="opt-height">バーの高さ (px)</label>
+            <input type="number" id="opt-height" value="80" min="30" max="200">
+          </div>
+          <div class="form-group">
+            <label for="opt-font-size">文字フォントサイズ (px)</label>
+            <input type="number" id="opt-font-size" value="18" min="10" max="32">
+          </div>
+        </div>
+      </details>
+
+      <div class="preview-box">
+        <svg id="barcode-svg"></svg>
+      </div>
+
+      <div class="action-group no-print">
+        <button class="btn btn-success" onclick="downloadSingle('png')">PNG画像として保存</button>
+        <button class="btn btn-outline" onclick="downloadSingle('svg')">SVGベクターで保存</button>
+        <button class="btn btn-outline" onclick="window.print()">印刷プレビュー</button>
+      </div>
+    </div>
+
+    <!-- 一括生成パネル -->
+    <div id="tab-batch" class="card" style="display: none;">
+      <div class="form-group">
+        <label for="batch-input">複数一括入力 (メニューコード,価格)</label>
+        <textarea id="batch-input" rows="6" placeholder="メニューコード,価格&#10;123,500&#10;45,1200&#10;1001,880">123,500
+45,1200
+1001,880
+9,150</textarea>
+        <div class="hint">※「メニューコード,価格」または「メニューコード 価格」を入力すると、共通3桁(020)＋頭0埋め＋末尾チェックデジットを自動計算して生成します。</div>
+      </div>
+
+      <button class="btn no-print" onclick="processBatch()">一括プレビュー生成</button>
+      <button id="batch-zip-btn" class="btn btn-success no-print" style="display:none;"
+        onclick="downloadBatchZip()">ZIPでまとめてダウンロード</button>
+
+      <div id="batch-results" style="margin-top: 20px;"></div>
+    </div>
+  </div>
+
+  <script>
+    // チェックデジット計算（モジュラス10 ウェイト3・1: EAN-13標準規格）
+    function calculateCheckDigit(digits12) {
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        const num = parseInt(digits12[i], 10);
+        sum += (i % 2 === 0) ? num * 1 : num * 3;
+      }
+      const remainder = sum % 10;
+      return remainder === 0 ? "0" : (10 - remainder).toString();
+    }
+
+    function getCleanDigits(val) {
+      return (val || "").replace(/\D/g, "");
+    }
+
+    function buildCodeData() {
+      let prefix = getCleanDigits(document.getElementById("inp-prefix").value).padStart(3, "0").slice(-3);
+      let menu = getCleanDigits(document.getElementById("inp-menu").value).padStart(4, "0").slice(-4);
+      let price = getCleanDigits(document.getElementById("inp-price").value).padStart(5, "0").slice(-5);
+
+      const base12 = prefix + menu + price; // 3 + 4 + 5 = 12桁
+      const cd = calculateCheckDigit(base12);
+      const fullCode = base12 + cd; // 13桁完全コード
+
+      // 画面の入力欄に自動算出した最後の1桁を表示
+      document.getElementById("inp-cd").value = cd;
+
+      return {
+        prefix,
+        menu,
+        price,
+        cd,
+        fullCode
+      };
+    }
+
+    function updateBarcode() {
+      const data = buildCodeData();
+      const width = parseFloat(document.getElementById("opt-width").value) || 2;
+      const height = parseFloat(document.getElementById("opt-height").value) || 80;
+      const fontSize = parseFloat(document.getElementById("opt-font-size").value) || 18;
+
+      // 内訳表示更新
+      document.getElementById("code-breakdown-view").innerHTML = `
+      <span class="code-segment seg-prefix" title="共通3桁">${data.prefix}</span>
+      <span class="code-segment seg-menu" title="メニューコード4桁">${data.menu}</span>
+      <span class="code-segment seg-price" title="価格5桁">${data.price}</span>
+      <span class="code-segment seg-cd" title="最後の1桁（チェックデジット）">${data.cd}</span>
+    `;
+
+      try {
+        JsBarcode("#barcode-svg", data.fullCode, {
+          format: "EAN13",
+          lineColor: "#000000",
+          width: width,
+          height: height,
+          fontSize: fontSize,
+          displayValue: true,
+          margin: 20 // 最後の1桁（右端の数値）が切れないよう十分な余白を確保
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // フォーカスアウト時にゼロ埋めをUIに反映
+    function formatInputsOnBlur() {
+      const prefixEl = document.getElementById("inp-prefix");
+      const menuEl = document.getElementById("inp-menu");
+      const priceEl = document.getElementById("inp-price");
+
+      if (prefixEl.value) prefixEl.value = getCleanDigits(prefixEl.value).padStart(3, "0").slice(-3);
+      if (menuEl.value) menuEl.value = getCleanDigits(menuEl.value).padStart(4, "0").slice(-4);
+      if (priceEl.value) priceEl.value = getCleanDigits(priceEl.value).padStart(5, "0").slice(-5);
+      updateBarcode();
+    }
+
+    // PNG/SVGのダウンロード
+    function downloadSingle(format) {
+      const svg = document.getElementById("barcode-svg");
+      const data = buildCodeData();
+      if (!svg.hasChildNodes()) return;
+
+      if (format === 'svg') {
+        const svgData = new XMLSerializer().serializeToString(svg);
+        const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `JAN_${data.fullCode}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        svgToPngBlob(svg, (blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `JAN_${data.fullCode}.png`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+    }
+
+    function svgToPngBlob(svgElement, callback) {
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const img = new Image();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      img.onload = () => {
+        const scale = 2;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+
+        canvas.toBlob((blob) => {
+          callback(blob);
+        }, "image/png");
+      };
+
+      img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+    }
+
+    // タブ切り替え
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (tab === 'single') {
+        document.querySelectorAll(".tab-btn")[0].classList.add("active");
+        document.getElementById("tab-single").style.display = "block";
+        document.getElementById("tab-batch").style.display = "none";
+      } else {
+        document.querySelectorAll(".tab-btn")[1].classList.add("active");
+        document.getElementById("tab-single").style.display = "none";
+        document.getElementById("tab-batch").style.display = "block";
+      }
+    }
+
+    // 一括処理
+    let batchList = [];
+
+    function processBatch() {
+      const text = document.getElementById("batch-input").value;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const resultsContainer = document.getElementById("batch-results");
+      resultsContainer.innerHTML = "";
+      batchList = [];
+
+      if (lines.length === 0) {
+        resultsContainer.innerHTML = "<p style='color:var(--text-muted);'>入力データがありません。</p>";
+        document.getElementById("batch-zip-btn").style.display = "none";
+        return;
+      }
+
+      const prefix = getCleanDigits(document.getElementById("inp-prefix").value).padStart(3, "0").slice(-3);
+
+      const table = document.createElement("table");
+      table.className = "batch-table";
+      table.innerHTML = `
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>メニュー</th>
+          <th>価格</th>
+          <th>完成13桁コード (EAN-13)</th>
+          <th>バーコードプレビュー</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+      const tbody = table.querySelector("tbody");
+
+      lines.forEach((line, idx) => {
+        const parts = line.split(/[,\t\s]+/).filter(Boolean);
+        if (parts.length >= 2) {
+          const menu = getCleanDigits(parts[0]).padStart(4, "0").slice(-4);
+          const price = getCleanDigits(parts[1]).padStart(5, "0").slice(-5);
+          const base12 = prefix + menu + price;
+          const cd = calculateCheckDigit(base12);
+          const fullCode = base12 + cd;
+
+          const svgId = `batch-svg-${idx}`;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${menu}</td>
+          <td>&yen;${parseInt(price, 10).toLocaleString()}</td>
+          <td><strong>${fullCode}</strong></td>
+          <td><svg id="${svgId}"></svg></td>
+        `;
+          tbody.appendChild(tr);
+
+          setTimeout(() => {
+            try {
+              JsBarcode(`#${svgId}`, fullCode, {
+                format: "EAN13",
+                lineColor: "#000",
+                width: 1.5,
+                height: 50,
+                fontSize: 14,
+                displayValue: true,
+                margin: 15
+              });
+              batchList.push({ code: fullCode, svgId: svgId });
+            } catch (e) { }
+          }, 0);
+        }
+      });
+
+      resultsContainer.appendChild(table);
+      document.getElementById("batch-zip-btn").style.display = "inline-flex";
+    }
+
+    // 一括ZIP保存
+    async function downloadBatchZip() {
+      if (batchList.length === 0) return;
+      const zip = new JSZip();
+
+      const promises = batchList.map(item => {
+        return new Promise((resolve) => {
+          const svg = document.getElementById(item.svgId);
+          if (!svg) return resolve();
+          svgToPngBlob(svg, (blob) => {
+            zip.file(`JAN_${item.code}.png`, blob);
+            resolve();
+          });
+        });
+      });
+
+      await Promise.all(promises);
+
+      const content = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `JAN_Barcodes_${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // イベントバインド
+    ["inp-prefix", "inp-menu", "inp-price"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", updateBarcode);
+      el.addEventListener("blur", formatInputsOnBlur);
+    });
+
+    ["opt-width", "opt-height", "opt-font-size"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateBarcode);
+    });
+
+    // 初回実行
+    updateBarcode();
+  </script>
+
+</body>
+
+</html>
