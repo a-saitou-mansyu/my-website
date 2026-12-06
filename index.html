@@ -148,6 +148,30 @@
             color: #9333ea;
         }
 
+        .icon-cutsize {
+            background: #fff7ed;
+            color: #ea580c;
+        }
+
+        .tool-card.is-muted {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            box-shadow: none;
+            opacity: 0.55;
+            filter: grayscale(0.85);
+        }
+
+        .tool-card.is-muted:hover {
+            transform: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            opacity: 0.75;
+            filter: grayscale(0.4);
+        }
+
+        .tool-card.is-muted::before {
+            background: #94a3b8;
+        }
+
         .tool-info {
             flex-grow: 1;
         }
@@ -198,19 +222,6 @@
     </div>
 
     <div class="tool-list">
-        <a href="./info-generator.html" class="tool-card">
-            <div class="tool-icon icon-info">📢</div>
-            <div class="tool-info">
-                <div class="tool-title">
-                    お知らせJSON 生成ツール
-                </div>
-                <div class="tool-desc">
-                    各項目を入力して info.json へそのまま貼り付け可能なテキストを作成・コピーします。
-                </div>
-            </div>
-            <div class="tool-arrow">&rarr;</div>
-        </a>
-
         <a href="./remind.html" class="tool-card">
             <div class="tool-icon icon-remind">⏰</div>
             <div class="tool-info">
@@ -219,6 +230,19 @@
                 </div>
                 <div class="tool-desc">
                     日時やメッセージ、宛先等を設定してリマインダー用コマンドを作成します。
+                </div>
+            </div>
+            <div class="tool-arrow">&rarr;</div>
+        </a>
+
+        <a href="./cutsize.html" class="tool-card">
+            <div class="tool-icon icon-cutsize">✂️</div>
+            <div class="tool-info">
+                <div class="tool-title">
+                    CutSize — マルチサイズ画像変換ツール
+                </div>
+                <div class="tool-desc">
+                    ドロップした画像を複数サイズへ一括変換・出力（ローカル完結）します。
                 </div>
             </div>
             <div class="tool-arrow">&rarr;</div>
@@ -245,6 +269,19 @@
                 </div>
                 <div class="tool-desc">
                     URLやテキストからQRコードを即時生成し、サイズ調整・PNG画像保存が可能です。
+                </div>
+            </div>
+            <div class="tool-arrow">&rarr;</div>
+        </a>
+
+        <a href="./info-generator.html" class="tool-card is-muted">
+            <div class="tool-icon icon-info">📢</div>
+            <div class="tool-info">
+                <div class="tool-title">
+                    お知らせJSON 生成ツール
+                </div>
+                <div class="tool-desc">
+                    各項目を入力して info.json へそのまま貼り付け可能なテキストを作成・コピーします。
                 </div>
             </div>
             <div class="tool-arrow">&rarr;</div>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CutSize — マルチサイズ画像変換ツール</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <path d="M9 3v18"></path>
+            <path d="M3 15h18"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>CutSize</h1>
+          <p class="brand-sub">ドロップした画像を複数サイズへ一括変換・出力（ローカル完結）</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <label class="btn btn-secondary" for="fileInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          画像を追加
+        </label>
+        <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+        <button id="exportAllBtn" class="btn btn-primary" type="button" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="exportBtnText">一括出力</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <div class="workspace">
+      <!-- 左サイドバー：設定パネル -->
+      <aside class="sidebar">
+        <!-- 出力サイズ設定 -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>出力サイズ</h2>
+            <span class="badge" id="enabledSizeCount">2件選択</span>
+          </div>
+
+          <div id="sizeList" class="size-list"></div>
+
+          <form id="addSizeForm" class="add-size-form">
+            <div class="preset-row">
+              <select id="presetSizeSelect" class="select-input" aria-label="出力サイズプリセット">
+                <option value="400x400|スマホオーダー">スマホオーダー（400×400）</option>
+                <option value="1080x752|グランドメニュー">グランドメニュー（1080×752）</option>
+                <option value="1024x600|メニューくん">メニューくん（1024×600）</option>
+                <option value="1280x800|m-pad">m-pad（1280×800）</option>
+                <option value="1440x1020|webトップ">webトップ（1440×1020）</option>
+                <option value="1080x1080|インスタ">インスタ（1080×1080）</option>
+                <option value="1000x700|m通信">m通信（1000×700）</option>
+                <option value="custom">カスタム</option>
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">追加</button>
+            </div>
+            <div id="customSizeInputs" class="size-inputs" hidden>
+              <input id="newWidth" type="number" min="16" max="8000" placeholder="幅" aria-label="幅 (px)">
+              <span class="times">×</span>
+              <input id="newHeight" type="number" min="16" max="8000" placeholder="高さ" aria-label="高さ (px)">
+            </div>
+          </form>
+        </section>
+
+        <!-- 背景色 & 出力形式 -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>背景・出力形式</h2>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="bgColorPicker">背景色</label>
+            <div class="color-row">
+              <input id="bgColorPicker" type="color" value="#ffffff" aria-label="背景色ピッカー">
+              <input id="bgColorText" type="text" value="#ffffff" maxlength="7" class="hex-input" aria-label="背景色HEXコード">
+              <div class="swatches" role="group" aria-label="背景色プリセット">
+                <button type="button" class="swatch active" data-color="#ffffff" style="background:#ffffff" title="白 (#ffffff)"></button>
+                <button type="button" class="swatch" data-color="#000000" style="background:#000000" title="黒 (#000000)"></button>
+                <button type="button" class="swatch" data-color="#f3f4f6" style="background:#f3f4f6" title="ライトグレー (#f3f4f6)"></button>
+                <button type="button" class="swatch" data-color="#1e293b" style="background:#1e293b" title="ダークスレート (#1e293b)"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="outputFormat">出力形式</label>
+            <select id="outputFormat" class="select-input">
+              <option value="image/jpeg" selected>JPG (.jpg)</option>
+              <option value="image/png">PNG (.png)</option>
+              <option value="image/webp">WebP (.webp)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="qualityGroup">
+            <div class="label-row">
+              <label class="control-label" for="qualityRange">画質 (JPG/WebP)</label>
+              <span class="value-pill" id="qualityValue">92%</span>
+            </div>
+            <input id="qualityRange" type="range" min="40" max="100" step="1" value="92">
+          </div>
+
+          <div class="control-group">
+            <label class="checkbox-row">
+              <input id="zipOutputCheckbox" type="checkbox" checked>
+              <span>複数ファイル時はZIPでまとめてダウンロード</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 選択中画像の位置・サイズ調整 -->
+        <section class="panel" id="transformPanel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2>画像の位置・サイズ調整</h2>
+              <span class="badge" id="transformTargetBadge">サイズ別</span>
+            </div>
+            <button id="resetTransformBtn" type="button" class="btn-link">中央に戻す</button>
+          </div>
+
+          <p class="hint-text" id="transformHint">
+            プレビューを直接ドラッグで位置移動、ホイールで拡大・縮小できます。
+          </p>
+
+          <div class="fit-buttons">
+            <button id="fitContainBtn" type="button" class="btn btn-secondary btn-sm">枠内に収める</button>
+            <button id="fitCoverBtn" type="button" class="btn btn-secondary btn-sm">枠いっぱいに</button>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label class="control-label" for="scaleRange">拡大・縮小</label>
+              <span class="value-pill" id="scaleValue">100%</span>
+            </div>
+            <input id="scaleRange" type="range" min="10" max="300" step="1" value="100">
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label class="control-label" for="offsetXRange">横位置 (X)</label>
+              <span class="value-pill" id="offsetXValue">0%</span>
+            </div>
+            <input id="offsetXRange" type="range" min="-100" max="100" step="1" value="0">
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label class="control-label" for="offsetYRange">縦位置 (Y)</label>
+              <span class="value-pill" id="offsetYValue">0%</span>
+            </div>
+            <input id="offsetYRange" type="range" min="-100" max="100" step="1" value="0">
+          </div>
+
+          <div class="control-group" id="applyAllGroup" hidden>
+            <button id="applyToAllImagesBtn" type="button" class="btn btn-secondary btn-full">
+              この位置・サイズ設定を全画像に適用
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 右メインエリア：画像リスト＆プレビュー -->
+      <main class="stage">
+        <!-- 複数画像サムネイルバー -->
+        <div id="imageStrip" class="image-strip" hidden>
+          <div class="strip-header">
+            <span id="imageCountLabel">0枚の画像</span>
+            <button id="clearAllImagesBtn" type="button" class="btn-link danger">すべてクリア</button>
+          </div>
+          <div id="imageThumbList" class="thumb-list"></div>
+        </div>
+
+        <!-- ドロップゾーン（初期状態） -->
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="画像をここにドラッグ＆ドロップ、またはクリックして選択">
+          <div class="drop-zone-inner">
+            <div class="drop-icon" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </div>
+            <h2>画像をここにドロップ</h2>
+            <p>PNG・JPG・WebP などの画像を1枚または複数枚まとめてドロップできます</p>
+            <span class="drop-sub">クリックしてファイル選択 / Ctrl+V で貼り付けも可能</span>
+          </div>
+        </div>
+
+        <!-- ライブプレビューグリッド -->
+        <div id="previewArea" class="preview-area" hidden>
+          <div class="preview-toolbar">
+            <div class="active-file-info">
+              <strong id="activeFileName">-</strong>
+              <span id="activeFileMeta">-</span>
+            </div>
+            <div class="sync-toggle">
+              <label class="checkbox-row">
+                <input id="syncSizesCheckbox" type="checkbox">
+                <span>全サイズで位置・拡大率を連動する</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="previewGrid" class="preview-grid"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 画面全体ドラッグオーバーレイ -->
+  <div id="dragOverlay" class="drag-overlay" hidden>
+    <div class="drag-overlay-box">
+      <p>ここに画像をドロップして追加</p>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="zip.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
