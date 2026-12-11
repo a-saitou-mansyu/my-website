@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRコード 読み取りツール</title>
+  <!-- jsQR Local -->
+  <script src="lib/jsQR.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-block;
+      font-size: 13px;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      text-decoration: underline;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .drop-zone {
+      background: #f1f5f9;
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .drop-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .drop-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .drop-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-box.is-error {
+      display: block;
+      background: var(--danger-bg);
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .result-section {
+      margin-top: 22px;
+      display: none;
+    }
+
+    .result-section.is-visible {
+      display: block;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 600px) {
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-wrap {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    #preview-canvas {
+      max-width: 100%;
+      max-height: 180px;
+      height: auto;
+      border-radius: 4px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .file-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-muted {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    textarea.result-text {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea.result-text:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .action-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+      background: var(--primary);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-success:hover {
+      background: var(--success-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <div class="top-nav">
+      <a href="index.html" class="nav-link">&larr; ツール一覧に戻る</a>
+      <a href="barcode_qr.html" class="nav-link">QRコード生成ツールへ &rarr;</a>
+    </div>
+
+    <header>
+      <h1>QRコード 読み取りツール</h1>
+      <p>QRコード画像をドロップ（または貼り付け）して中身をローカルで解析します</p>
+    </header>
+
+    <div class="card">
+      <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="QRコード画像を選択またはドロップ">
+        <span class="drop-icon">🔍</span>
+        <div class="drop-title">ここにQRコード画像をドラッグ＆ドロップ</div>
+        <div class="drop-sub">クリックしてファイルを選択 / Ctrl+V でクリップボードから貼り付けも可能（ローカル完結）</div>
+        <input type="file" id="file-input" accept="image/*" hidden>
+      </div>
+
+      <div id="status-box" class="status-box" role="alert"></div>
+
+      <div id="result-section" class="result-section">
+        <div class="result-grid">
+          <div class="preview-wrap">
+            <canvas id="preview-canvas"></canvas>
+            <div id="file-meta" class="file-meta"></div>
+          </div>
+
+          <div>
+            <div class="result-header">
+              <span class="result-label">読み取り結果</span>
+              <div id="result-badges" class="badges"></div>
+            </div>
+            <textarea id="result-text" class="result-text" readonly></textarea>
+            <div class="action-group">
+              <button type="button" id="copy-btn" class="btn btn-success">テキストをコピー</button>
+              <a id="open-url-btn" class="btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">URLを開く</a>
+              <button type="button" id="clear-btn" class="btn btn-outline">クリア</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const statusBox = document.getElementById("status-box");
+    const resultSection = document.getElementById("result-section");
+    const previewCanvas = document.getElementById("preview-canvas");
+    const fileMeta = document.getElementById("file-meta");
+    const resultBadges = document.getElementById("result-badges");
+    const resultText = document.getElementById("result-text");
+    const copyBtn = document.getElementById("copy-btn");
+    const openUrlBtn = document.getElementById("open-url-btn");
+    const clearBtn = document.getElementById("clear-btn");
+
+    function showError(message) {
+      statusBox.textContent = message;
+      statusBox.className = "status-box is-error";
+    }
+
+    function clearError() {
+      statusBox.textContent = "";
+      statusBox.className = "status-box";
+    }
+
+    function resetResult() {
+      clearError();
+      resultSection.classList.remove("is-visible");
+      resultText.value = "";
+      resultBadges.innerHTML = "";
+      fileMeta.textContent = "";
+      openUrlBtn.style.display = "none";
+      openUrlBtn.removeAttribute("href");
+      const ctx = previewCanvas.getContext("2d");
+      ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    }
+
+    function detectContentType(text) {
+      if (/^https?:\/\/\S+$/i.test(text.trim())) {
+        return { label: "URL", isUrl: true, url: text.trim() };
+      }
+      if (/^WIFI:/i.test(text)) {
+        return { label: "Wi-Fi設定", isUrl: false };
+      }
+      if (/^mailto:/i.test(text)) {
+        return { label: "メール", isUrl: false };
+      }
+      if (/^BEGIN:VCARD/i.test(text)) {
+        return { label: "連絡先 (vCard)", isUrl: false };
+      }
+      return { label: "テキスト", isUrl: false };
+    }
+
+    function decodeWithPadding(img, scale, padding) {
+      const canvas = document.createElement("canvas");
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.width = w + padding * 2;
+      canvas.height = h + padding * 2;
+
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      // 透過PNGでも黒白が正しく判定されるよう白背景を敷く
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, padding, padding, w, h);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, canvas.width, canvas.height, {
+        inversionAttempts: "attemptBoth"
+      });
+
+      return { code, canvas, padding };
+    }
+
+    function tryDecodeImage(img) {
+      const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
+      const baseScale = maxDim > 1200 ? 1200 / maxDim : 1;
+
+      const attempts = [
+        { scale: baseScale, padding: 0 },
+        { scale: baseScale, padding: 40 },
+        { scale: 1, padding: 0 },
+        { scale: 1, padding: 40 }
+      ];
+
+      for (const attempt of attempts) {
+        if (attempt.scale === 1 && baseScale === 1 && attempt.padding === 0 && attempts.indexOf(attempt) > 0) {
+          continue;
+        }
+        const res = decodeWithPadding(img, attempt.scale, attempt.padding);
+        if (res.code) {
+          return res;
+        }
+      }
+      return null;
+    }
+
+    function drawPreviewWithHighlight(sourceCanvas, location) {
+      previewCanvas.width = sourceCanvas.width;
+      previewCanvas.height = sourceCanvas.height;
+      const ctx = previewCanvas.getContext("2d");
+      ctx.drawImage(sourceCanvas, 0, 0);
+
+      if (location) {
+        ctx.beginPath();
+        ctx.moveTo(location.topLeftCorner.x, location.topLeftCorner.y);
+        ctx.lineTo(location.topRightCorner.x, location.topRightCorner.y);
+        ctx.lineTo(location.bottomRightCorner.x, location.bottomRightCorner.y);
+        ctx.lineTo(location.bottomLeftCorner.x, location.bottomLeftCorner.y);
+        ctx.closePath();
+        ctx.lineWidth = Math.max(3, Math.round(sourceCanvas.width / 80));
+        ctx.strokeStyle = "#10b981";
+        ctx.stroke();
+      }
+    }
+
+    function renderDecodedResult(decoded, fileName, img) {
+      const text = decoded.code.data;
+      const info = detectContentType(text);
+
+      drawPreviewWithHighlight(decoded.canvas, decoded.code.location);
+      fileMeta.textContent = `${fileName} (${img.naturalWidth}×${img.naturalHeight})`;
+
+      resultBadges.innerHTML = "";
+      const typeBadge = document.createElement("span");
+      typeBadge.className = "badge";
+      typeBadge.textContent = info.label;
+      resultBadges.appendChild(typeBadge);
+
+      const lenBadge = document.createElement("span");
+      lenBadge.className = "badge badge-muted";
+      lenBadge.textContent = `${text.length} 文字`;
+      resultBadges.appendChild(lenBadge);
+
+      if (decoded.code.version) {
+        const verBadge = document.createElement("span");
+        verBadge.className = "badge badge-muted";
+        verBadge.textContent = `Ver.${decoded.code.version}`;
+        resultBadges.appendChild(verBadge);
+      }
+
+      resultText.value = text;
+
+      if (info.isUrl) {
+        openUrlBtn.href = info.url;
+        openUrlBtn.style.display = "inline-flex";
+      } else {
+        openUrlBtn.style.display = "none";
+        openUrlBtn.removeAttribute("href");
+      }
+
+      resultSection.classList.add("is-visible");
+    }
+
+    function handleImageFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        resetResult();
+        showError("画像ファイル（PNG / JPEG / WebP 等）を選択してください。");
+        return;
+      }
+
+      clearError();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const decoded = tryDecodeImage(img);
+          if (!decoded) {
+            // プレビューだけ表示してエラーを通知
+            const fallback = decodeWithPadding(img, 1, 0);
+            drawPreviewWithHighlight(fallback.canvas, null);
+            fileMeta.textContent = `${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+            resultSection.classList.add("is-visible");
+            resultText.value = "";
+            resultBadges.innerHTML = "";
+            openUrlBtn.style.display = "none";
+            showError("画像からQRコードを検出できませんでした。ピントや明るさ、余白を確認してください。");
+            return;
+          }
+          renderDecodedResult(decoded, file.name || "貼り付け画像", img);
+        };
+        img.onerror = () => {
+          resetResult();
+          showError("画像の読み込みに失敗しました。");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // クリックでファイル選択
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleImageFile(e.target.files[0]);
+      }
+      fileInput.value = "";
+    });
+
+    // ドラッグ＆ドロップ
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("drag-over");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) {
+        handleImageFile(files[0]);
+      }
+    });
+
+    // クリップボード貼り付け (Ctrl+V)
+    document.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            handleImageFile(file);
+            break;
+          }
+        }
+      }
+    });
+
+    // コピーボタン
+    copyBtn.addEventListener("click", async () => {
+      if (!resultText.value) return;
+      try {
+        await navigator.clipboard.writeText(resultText.value);
+        const original = copyBtn.textContent;
+        copyBtn.textContent = "コピーしました！";
+        setTimeout(() => {
+          copyBtn.textContent = original;
+        }, 1500);
+      } catch {
+        resultText.select();
+        document.execCommand("copy");
+      }
+    });
+
+    // クリアボタン
+    clearBtn.addEventListener("click", resetResult);
+  </script>
+
+</body>
+
+</html>
